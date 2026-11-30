@@ -6,7 +6,7 @@ Personal task and household execution app for CJ (not LoanStar work). CJ has bas
 ChatGPT owns product design, UI/UX and flows (`docs/PRODUCT_SPEC.md`, `docs/UX_SPEC.md`). Claude owns architecture, implementation, testing and deployment preparation. CJ approves. Never silently redesign an approved flow.
 
 ## Status
-M1 built and committed (2026-11-30): tests, guard and build pass; checked in the desktop browser pane only. Not deployed, not yet run on the phone. First ChatGPT design round sent out (`handoff/`, git-ignored, dough-app procedure). Staging prepared, not deployed: `docs/STAGING.md`. Check with CJ before moving to each next step or slice.
+M1 built and committed (2026-11-30): tests, guard and build pass; checked in the desktop browser pane only, not yet run on the phone. First ChatGPT design round dropped in and committed (`86104bd`; round archived under `handoff/archive/`). Staging deployed 2026-11-30 on CJ's yes; Access and secrets (CJ, steps B to D in `docs/STAGING.md`) not done yet. Production not prepared. Check with CJ before moving to each next step or slice.
 
 ## Local dev
 Two terminals: `npm run dev:api` (wrangler, port 8787, `DEV_AUTH=true` from `.dev.vars`) and `npm run dev` (Vite). Vite proxies `/api` to 8787 and adds the dev identity header `X-Test-Email` (`POS_DEV_EMAIL`, default `dev@example.test`). The worker accepts that header only when `DEV_AUTH=true` and the request comes from localhost.

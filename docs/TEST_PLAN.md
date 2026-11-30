@@ -34,7 +34,7 @@ Maps the Appendix §12 acceptance matrix to test layers. Unit = `src/domain` and
 | Complete, undo restores status and history | `tests/client.test.ts`; browser pane | Pass; server kept all history events |
 | Two devices, same task | `tests/client.test.ts` (fields merge; same field gives conflict); browser pane conflict picker | Pass |
 | Session expiry keeps queue | `tests/client.test.ts` | Pass |
-| 403 without identity or wrong user | `tests/auth.test.ts`; `wrangler dev` smoke (401 no identity, 403 not allow-listed) | Pass locally. Staging test needs D-008 deploy approval |
+| 403 without identity or wrong user | `tests/auth.test.ts`; `wrangler dev` smoke (401 no identity, 403 not allow-listed) | Pass locally. Staging 2026-11-30 (Windows, curl, no cookie): `/`, `/api/me`, manifest and `sw.js` all 302 to Access sign-in, no JSON (S1, S2 at HTTP level). S3 Pass (Windows, Chrome, CJ): signed in through Access, app shows Synced and `/api/me` returns CJ's address. S4 replaced by unit tests (see STAGING.md). S5 not run |
 | Export | `tests/client.test.ts` (device export with unsynced edits); smoke `/api/export` | Pass |
 | Worker integration | `tests/store.test.ts` via `node:sqlite` (D-009) plus `wrangler dev` smoke | Pass |
 | Playwright e2e | Deferred (D-011) | Not run |

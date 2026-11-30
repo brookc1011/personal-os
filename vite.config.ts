@@ -21,8 +21,12 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
-      // The service worker must never answer /api/* from cache (sync and auth go to the network).
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // The service worker must never answer /api/* from cache (sync and auth go to the network),
+      // nor /cdn-cgi/* (Cloudflare Access sets its sign-in cookie at /cdn-cgi/access/authorized;
+      // answering that from cache leaves the user signed out in a loop).
+      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/cdn-cgi\//] },
+      // Behind Access the manifest needs the sign-in cookie, or the request is redirected and install fails.
+      useCredentials: true,
       manifest: {
         name: 'Personal OS',
         short_name: 'Personal OS',

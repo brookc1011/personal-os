@@ -2,6 +2,23 @@
 
 Newest first. Each entry can be pasted into ChatGPT as is.
 
+## 2026-11-30: staging sign-in loop fixed
+**What changed**
+- Access steps B to D done by CJ (Access tab, All traffic, Cloudflare account policy; three secrets).
+- Sign-in looped: the service worker served the cached app for Cloudflare's `/cdn-cgi/access/authorized` callback, so the Access cookie was never set. `vite.config.ts` now keeps `/cdn-cgi/*` out of the service worker and requests the manifest with credentials (for PWA install behind Access). Guard, 59 tests and build pass. Redeployed on CJ's yes; unauthenticated requests still redirect to sign-in.
+
+**Not done**
+- S3 passed after the fix (Windows, Chrome: Synced, `/api/me` shows CJ's address). S4 replaced by unit tests (a custom header triggers a preflight that Access redirects).
+- S5 to S9 not run; click-by-click steps are in `docs/STAGING.md` for CJ to run when free. S7 to S9 are the first Pixel 10a runs.
+- Nothing committed since `86104bd`.
+
+## 2026-11-30: staging deployed
+**What changed**
+- `personal-os-staging` deployed to the personal Cloudflare account from `86104bd` (step A of `docs/STAGING.md`). The app shell loads; every `/api/*` request returns 401 until the Access secrets exist, and the dev identity header is ignored.
+
+**Not done**
+- Steps B to D (CJ): turn on Access for the workers.dev address, check the policy, add the three secrets. Then tests S1 to S9, including the first run on the Pixel 10a.
+
 ## 2026-11-30: M1 design round 1 dropped in
 **What changed**
 - ChatGPT's returned `src/ui` is in place: Tasks / Organize / More navigation (bottom bar on phone, sidebar from 760 px), capture fixed above the phone nav, task detail as its own view on phone and beside the list from 1100 px, Complete with Undo in detail, readable status labels (`Status.ts`), unsaved-edit confirm plus `beforeunload` warning, delete explanation on Organize, Sync & export under More. New files `Icon.tsx` (inline SVG) and `Status.ts`.

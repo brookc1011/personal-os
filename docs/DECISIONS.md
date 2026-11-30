@@ -58,7 +58,7 @@ One entry per decision. Status: Proposed, Approved or Superseded. Proposed decis
 - Rationale: Access does not run locally.
 - Alternatives: rely on local test-identity injection only (does not prove Access config).
 - Impact: one extra Worker on the account.
-- Prepared 2026-11-30: `env.staging` in `wrangler.jsonc` (Worker `personal-os-staging` on workers.dev, own Durable Object namespace, `DEV_AUTH` false, preview URLs off). `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` and `ALLOWED_EMAILS` are dashboard secrets so no email is committed. Access via the workers.dev "Enable Cloudflare Access" setting, One-time PIN login for staging. Steps and tests in `STAGING.md`. Not deployed.
+- Prepared 2026-11-30: `env.staging` in `wrangler.jsonc` (Worker `personal-os-staging` on workers.dev, own Durable Object namespace, `DEV_AUTH` false, preview URLs off). `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN` and `ALLOWED_EMAILS` are dashboard secrets so no email is committed. Access via the workers.dev "Enable Cloudflare Access" setting, One-time PIN login for staging. Steps and tests in `STAGING.md`. Deployed 2026-11-30 on CJ's yes (step A); `/api/*` returns 401 until the secrets exist. As built: Access added from the Worker's Access tab (All traffic, "Cloudflare account" policy, Cloudflare sign-in) rather than the workers.dev toggle and One-time PIN; secrets set; sign-in verified (S3).
 
 ## D-009 Worker tests without vitest-pool-workers
 - Date: 2026-11-30. Status: Proposed.
