@@ -1,0 +1,25 @@
+{
+  "name": "personal-os",
+  "compatibility_date": "2025-09-01",
+  // API server. Only /api/* runs this code; every other path is a static file from dist/.
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // One SQLite-backed Durable Object per workspace holds that workspace's records (D-003).
+  "durable_objects": {
+    "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workspace"] }],
+  "vars": {
+    // Comma-separated emails allowed in. Each email gets its own workspace for M1.
+    "ALLOWED_EMAILS": "",
+    // Cloudflare Access team domain, e.g. https://<team>.cloudflareaccess.com (set at deploy).
+    "ACCESS_TEAM_DOMAIN": "",
+    // Must stay "false" in production. "true" lets local dev and tests send X-Test-Email instead of an Access token.
+    "DEV_AUTH": "false"
+  }
+  // Secret (set in the Cloudflare dashboard, never here): ACCESS_AUD (the Access application audience tag).
+}

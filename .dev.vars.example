@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `npm run dev:api`. Never commit .dev.vars.
+DEV_AUTH=true
+ALLOWED_EMAILS=dev@example.test
+ACCESS_AUD=local-dev-only
