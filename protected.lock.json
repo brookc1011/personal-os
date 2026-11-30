@@ -15,5 +15,5 @@
   "worker/tsconfig.json": "f56f6608e863b845840e48c3d3d1af7bb5d32ea68b4122717471016be42b021c",
   "worker/worker-configuration.d.ts": "bab9d3c4263ec2e3670449a51d0640630707c20c4bfedc9841331336a984d3fd",
   "worker/workspace.ts": "7b2179c41cf730d84d6ba7d492334f40affb0f3885194980639c44c2bc0f712d",
-  "wrangler.jsonc": "15f3cb0e09f89b0c71b351afead3662deb33538f3ddf50b70a2374d390dd1589"
+  "wrangler.jsonc": "62af779bf2099fd272f081f5ccd9cbaa4ca3f91489661edbc328abef98d699a3"
 }

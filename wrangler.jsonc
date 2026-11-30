@@ -20,6 +20,27 @@
     "ACCESS_TEAM_DOMAIN": "",
     // Must stay "false" in production. "true" lets local dev and tests send X-Test-Email instead of an Access token.
     "DEV_AUTH": "false"
-  }
+  },
   // Secret (set in the Cloudflare dashboard, never here): ACCESS_AUD (the Access application audience tag).
+
+  // Staging (D-008): `npx wrangler deploy --env staging` creates a separate Worker,
+  // personal-os-staging, with its own Durable Object storage. Production data is never touched.
+  // Bindings, vars and migrations do not inherit from the top level, so they are repeated here.
+  "env": {
+    "staging": {
+      "name": "personal-os-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "durable_objects": {
+        "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workspace"] }],
+      "vars": {
+        "DEV_AUTH": "false"
+      }
+      // Set as secrets in the dashboard after the first deploy (names only here):
+      // ACCESS_AUD, ACCESS_TEAM_DOMAIN, ALLOWED_EMAILS. Until all three exist,
+      // every /api/* request is refused (worker/auth.ts fails closed).
+    }
+  }
 }

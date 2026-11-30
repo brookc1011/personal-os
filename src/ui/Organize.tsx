@@ -31,6 +31,7 @@ export function Organize({ data, run }: { data: Snapshot; run: Run }) {
 
   return (
     <div className="organize">
+      <div className="page-heading"><p className="eyebrow">Give things a place</p><h1>Areas & projects</h1><p className="muted">Deleting an area or project keeps its tasks in your task views, with their other details intact.</p></div>
       <section aria-labelledby="areas-h">
         <h2 id="areas-h">Areas</h2>
         {data.areas.length === 0 ? (

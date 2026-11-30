@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { deleteTask, ENERGY, reopenTask, TASK_STATUSES, updateTask, type Snapshot, type Task } from '../api';
+import { completeTask, undoComplete, deleteTask, ENERGY, reopenTask, TASK_STATUSES, updateTask, type Snapshot, type Task } from '../api';
 import type { Toast } from './App';
+import { statusLabel } from './Status';
 
 type Run = (fn: () => Promise<unknown>, done?: Toast) => Promise<void>;
 
@@ -41,17 +42,34 @@ export function TaskDetail({
   run,
   onClose,
   onDeleted,
+  onDirtyChange,
 }: {
   task: Task;
   data: Snapshot;
   run: Run;
   onClose: () => void;
   onDeleted: (title: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [f, setF] = useState<Form>(() => toForm(task));
   const [saved, setSaved] = useState(false);
+  const [baseline, setBaseline] = useState(() => JSON.stringify(toForm(task)));
+  const isDirty = JSON.stringify(f) !== baseline;
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    setF((current) => ({ ...current, status: task.status }));
+    setBaseline((current) => JSON.stringify({ ...JSON.parse(current), status: task.status }));
+  }, [task.status]);
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => {
     setSaved(false);
@@ -74,6 +92,7 @@ export function TaskDetail({
     if (task.status !== 'completed') changed.status = f.status;
     await run(async () => {
       await updateTask(task.id, changed);
+      setBaseline(JSON.stringify(f));
       setSaved(true);
     });
   };
@@ -83,39 +102,48 @@ export function TaskDetail({
 
   return (
     <section className="detail" aria-labelledby="detail-h">
-      <div className="row between">
+      <div className="detail-heading row between">
         <h2 id="detail-h" ref={heading} tabIndex={-1}>
-          Task
+          Task details
         </h2>
         <button type="button" onClick={onClose}>
           Back
         </button>
+        <button type="submit" form="task-edit" className="primary">Save</button>
       </div>
+      <p role="status" className="edit-feedback muted">{saved ? 'Saved' : isDirty ? 'Unsaved edits' : ''}</p>
 
-      <form onSubmit={save} className="fields">
+      {task.status !== 'completed' && (
+        <button type="button" className="complete-action" onClick={() => {
+          void run(() => completeTask(task.id), { message: `Completed "${task.title}"`, undo: () => undoComplete(task.id) });
+        }}>✓ Complete task</button>
+      )}
+
+      <form id="task-edit" onSubmit={save} className="fields detail-fields">
         <label>
           Title
           <input value={f.title} onChange={set('title')} required maxLength={500} />
         </label>
-        <label>
-          Status
+        <div className="status-field">
+          <label htmlFor="task-status">Status</label>
           {task.status === 'completed' ? (
             <span className="row">
               <span>Completed {task.completedAt ? new Date(task.completedAt).toLocaleString() : ''}</span>
-              <button type="button" onClick={() => run(() => reopenTask(task.id))}>
+              <button type="button" aria-label="Reopen task" onClick={() => run(() => reopenTask(task.id))}>
                 Reopen
               </button>
             </span>
           ) : (
-            <select value={f.status} onChange={set('status')}>
+            <select id="task-status" value={f.status} onChange={set('status')}>
               {EDITABLE_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s.replace('_', ' ')}
+                  {statusLabel(s)}
                 </option>
               ))}
             </select>
           )}
-        </label>
+        </div>
+        <fieldset className="field-group"><legend>Organization</legend>
         <label>
           Area
           <select value={f.areaId} onChange={set('areaId')}>
@@ -138,6 +166,8 @@ export function TaskDetail({
             ))}
           </select>
         </label>
+        </fieldset>
+        <fieldset className="field-group"><legend>Dates & effort</legend>
         <label>
           Due date
           <input type="date" value={f.dueDate} onChange={set('dueDate')} />
@@ -161,6 +191,7 @@ export function TaskDetail({
           Estimate (minutes)
           <input type="number" inputMode="numeric" min={0} step={1} value={f.estimatedMinutes} onChange={set('estimatedMinutes')} />
         </label>
+        </fieldset>
         <label>
           Notes
           <textarea rows={4} value={f.notes} onChange={set('notes')} />
@@ -171,14 +202,6 @@ export function TaskDetail({
             <pre className="raw">{task.rawCapture}</pre>
           </div>
         )}
-        <div className="row">
-          <button type="submit" className="primary">
-            Save
-          </button>
-          <span role="status" className="muted">
-            {saved ? 'Saved' : ''}
-          </span>
-        </div>
       </form>
 
       {history.length > 0 && (

@@ -2,6 +2,28 @@
 
 Newest first. Each entry can be pasted into ChatGPT as is.
 
+## 2026-11-30: M1 design round 1 dropped in
+**What changed**
+- ChatGPT's returned `src/ui` is in place: Tasks / Organize / More navigation (bottom bar on phone, sidebar from 760 px), capture fixed above the phone nav, task detail as its own view on phone and beside the list from 1100 px, Complete with Undo in detail, readable status labels (`Status.ts`), unsaved-edit confirm plus `beforeunload` warning, delete explanation on Organize, Sync & export under More. New files `Icon.tsx` (inline SVG) and `Status.ts`.
+- Checked: imports only `react`, `../api` and `./`; no network calls, storage use or new packages; every existing api call kept. Guard, 59 tests and build pass.
+- Browser check (desktop simulation, not a phone pass): capture with Undo toast, complete and Undo from list and detail, Reopen, unsaved-edit confirm keeps the edit on Cancel, Organize, Sync & export, dark mode at 375 px, desktop 1366 px with list and detail side by side. No control under 48 px, no sideways scroll at 375 px, no API request failures.
+
+**Not done**
+- Not checked: offline, signed out, no access, sync problem and conflict banners; render error; keyboard-only use; screen reader.
+- Phone checks on the Pixel 10a, real sign-in and multi-device sync need staging.
+- ChatGPT's follow-ups: Android Back history, the fixed capture box with the phone keyboard open, unsaved area/project rename drafts.
+- Observed: on phone the fixed capture box and nav take the bottom quarter of the screen and the toast covers the last list row while it shows; energy options read "low/medium/high" in lower case.
+
+## 2026-11-30: design hand-off out, staging prepared
+**What changed**
+- First ChatGPT design round built with dough-app's procedure: `handoff/current/personal-os-ui-m1.zip` (current `src/ui`, read-only api, domain and data, PRODUCT_SPEC and UX_SPEC, 8 screenshots at 375 px light and dark, `HANDOFF.md` brief) and `CHATGPT-M1-PROMPT.md`. The `handoff/` folder is git-ignored.
+- The brief asks for M1 screens only, no placeholders for unbuilt features, and a proposal for the full Home / Tasks / Projects / Plan / More shell. It lists every state that must stay and the known problems (tab strip overflow at 375 px, sync reachable only from the header badge, no Complete in task detail, raw status words).
+- Staging prepared, not deployed (D-008): `env.staging` in `wrangler.jsonc`, local dry run passes, runbook and tests in `docs/STAGING.md`. Guard lock updated for the `wrangler.jsonc` change. Guard, 59 tests and build pass.
+
+**Not done**
+- ChatGPT round not sent yet (CJ sends it).
+- Staging deploy waits for CJ's yes. Open: PWA install behind Access, plan tier.
+
 ## 2026-11-30: M1 built locally
 **What changed**
 - M1 works end to end on this computer: quick capture, Inbox, All open, Completed, task detail, areas, projects, complete with undo, sync, conflict picker, export, offline and sign-in-again states, installable PWA build.

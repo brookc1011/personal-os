@@ -1,5 +1,4 @@
-// Functional M1 UI. Deliberately plain: ChatGPT owns the visual design later.
-// Imports only from ../api.
+// M1 shell. All data operations stay behind the public API.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import {
   capture,
@@ -22,6 +21,8 @@ import {
 import { Organize } from './Organize';
 import { SyncPanel } from './SyncPanel';
 import { TaskDetail } from './TaskDetail';
+import { Icon } from './Icon';
+import { statusLabel } from './Status';
 
 type Tab = TaskView | 'organize' | 'sync';
 
@@ -50,6 +51,26 @@ export function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const dirty = useRef(false);
+  const listHeading = useRef<HTMLHeadingElement>(null);
+  const leaveDetail = () => !dirty.current || window.confirm('Discard unsaved task edits?');
+  const navigate = (next: Tab) => {
+    if (!leaveDetail()) return;
+    dirty.current = false;
+    setOpenId(null);
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
+  const closeDetail = () => {
+    if (!leaveDetail()) return;
+    dirty.current = false;
+    const id = openId;
+    setOpenId(null);
+    requestAnimationFrame(() => {
+      const button = document.getElementById(`task-${id}`);
+      (button ?? listHeading.current)?.focus();
+    });
+  };
 
   const run = useCallback(async (fn: () => Promise<unknown>, done?: Toast) => {
     try {
@@ -84,12 +105,14 @@ export function App() {
   const open = openId ? s.data.tasks.find((t) => t.id === openId && !t.deletedAt) : undefined;
 
   return (
-    <div className="app">
+    <div className={`app ${open ? 'has-detail' : ''}`}>
+      <a className="skip-link" href="#content">Skip to content</a>
       <header className="bar">
-        <h1>Personal OS</h1>
-        <SyncBadge s={s} onClick={() => setTab('sync')} />
+        <span className="brand">Personal OS<span className="brand-dot" aria-hidden="true">.</span></span>
+        <SyncBadge s={s} onClick={() => navigate('sync')} />
       </header>
 
+      <div className="notices">
       <Banners s={s} run={run} />
       {error && (
         <p className="banner error" role="alert">
@@ -99,47 +122,55 @@ export function App() {
           </button>
         </p>
       )}
+      </div>
 
-      <Capture run={run} />
-
-      <nav className="tabs" aria-label="Views">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-current={tab === t.id ? 'page' : undefined}
-            onClick={() => {
-              setTab(t.id);
-              setOpenId(null);
-            }}
-          >
-            {t.label}
-            {t.id === 'inbox' && ` (${filterView(s.data.tasks, 'inbox').length})`}
-          </button>
-        ))}
+      <nav className="primary-nav" aria-label="Main navigation">
+        <button type="button" aria-current={tab !== 'organize' && tab !== 'sync' ? 'page' : undefined} onClick={() => navigate('inbox')}><Icon name="tasks" />Tasks</button>
+        <button type="button" aria-current={tab === 'organize' ? 'page' : undefined} onClick={() => navigate('organize')}><Icon name="organize" />Organize</button>
+        <button type="button" aria-current={tab === 'sync' ? 'page' : undefined} onClick={() => navigate('sync')}><Icon name="more" />More</button>
       </nav>
 
-      <main>
-        {open ? (
+      <main id="content" className={open ? 'workspace split' : 'workspace'} tabIndex={-1}>
+        <div className="overview">
+        {tab === 'organize' ? (
+          <Organize data={s.data} run={run} />
+        ) : tab === 'sync' ? (
+          <SyncPanel s={s} />
+        ) : (
+          <>
+            <div className="page-heading"><p className="eyebrow">A little less to remember</p><h1 ref={listHeading} tabIndex={-1}>Tasks</h1></div>
+            <nav className="tabs" aria-label="Task views">
+              {TABS.filter((t) => t.id !== 'organize' && t.id !== 'sync').map((t) => (
+                <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => navigate(t.id)}>
+                  {t.label}{t.id === 'inbox' && <span className="count">{filterView(s.data.tasks, 'inbox').length}</span>}
+                </button>
+              ))}
+            </nav>
+            <TaskList view={tab} s={s} run={run} onOpen={(id) => {
+              if (id === openId || !leaveDetail()) return;
+              dirty.current = false;
+              setOpenId(id);
+            }} />
+          </>
+        )}
+        </div>
+        {open && (
           <TaskDetail
             key={open.id}
             task={open}
             data={s.data}
             run={run}
-            onClose={() => setOpenId(null)}
+            onClose={closeDetail}
+            onDirtyChange={(value) => { dirty.current = value; }}
             onDeleted={(title) => {
+              dirty.current = false;
               setOpenId(null);
               setToast({ message: `Deleted "${title}"`, undo: () => restoreTask(open.id) });
             }}
           />
-        ) : tab === 'organize' ? (
-          <Organize data={s.data} run={run} />
-        ) : tab === 'sync' ? (
-          <SyncPanel s={s} />
-        ) : (
-          <TaskList view={tab} s={s} run={run} onOpen={setOpenId} />
         )}
       </main>
+      <Capture run={run} />
 
       {toast && <ToastBar toast={toast} onClose={closeToast} run={run} />}
     </div>
@@ -157,16 +188,16 @@ function SyncBadge({ s, onClick }: { s: AppState; onClick: () => void }) {
       text = pending ? `Offline · ${pending} to sync` : 'Offline';
       break;
     case 'signed-out':
-      text = 'Signed out';
+      text = pending ? `Signed out · ${pending} to sync` : 'Signed out';
       break;
     case 'forbidden':
-      text = 'No access';
+      text = pending ? `No access · ${pending} to sync` : 'No access';
       break;
     case 'error':
-      text = 'Sync problem';
+      text = pending ? `Sync problem · ${pending} to sync` : 'Sync problem';
       break;
     default:
-      text = !s.online ? 'Offline' : pending ? `${pending} to sync` : 'Synced';
+      text = !s.online ? (pending ? `Offline · ${pending} to sync` : 'Offline') : pending ? `${pending} to sync` : 'Synced';
   }
   return (
     <button type="button" className="badge" onClick={onClick} aria-label={`Sync status: ${text}. Open sync details`}>
@@ -249,11 +280,15 @@ function show(v: unknown): string {
 
 function Capture({ run }: { run: (fn: () => Promise<unknown>, done?: Toast) => Promise<void> }) {
   const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const submitting = useRef(false);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || submitting.current) return;
+    submitting.current = true;
+    setSaving(true);
     const raw = text;
     let id = '';
     await run(
@@ -263,6 +298,8 @@ function Capture({ run }: { run: (fn: () => Promise<unknown>, done?: Toast) => P
       },
       { message: 'Added to Inbox', undo: () => deleteTask(id) },
     );
+    submitting.current = false;
+    setSaving(false);
     ref.current?.focus();
   };
 
@@ -275,22 +312,25 @@ function Capture({ run }: { run: (fn: () => Promise<unknown>, done?: Toast) => P
 
   return (
     <form className="capture" onSubmit={submit}>
-      <label htmlFor="capture">Capture</label>
+      <label htmlFor="capture">Get it out of your head</label>
       <div className="row">
         <textarea
           id="capture"
           ref={ref}
-          rows={2}
+          rows={1}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKey}
-          placeholder="What needs doing? (Enter to add, Shift+Enter for a new line)"
+          placeholder="What needs doing?"
+          aria-describedby="capture-hint"
+          readOnly={saving}
           autoComplete="off"
         />
-        <button type="submit" className="primary" disabled={!text.trim()}>
-          Add
+        <button type="submit" className="primary" disabled={!text.trim() || saving}>
+          <Icon name="plus" />{saving ? 'Adding…' : 'Add'}
         </button>
       </div>
+      <span id="capture-hint" className="capture-hint">Enter to add · Shift+Enter for a new line</span>
     </form>
   );
 }
@@ -331,7 +371,7 @@ function TaskRow({
   const done = t.status === 'completed';
   const area = s.data.areas.find((a) => a.id === t.areaId)?.name;
   const project = s.data.projects.find((p) => p.id === t.projectId)?.title;
-  const meta = [t.status.replace('_', ' '), area, project, t.dueDate && `due ${t.dueDate}`].filter(Boolean).join(' · ');
+  const meta = [statusLabel(t.status), area, project, t.dueDate && `Due ${t.dueDate}`].filter(Boolean).join(' · ');
   return (
     <li className="task">
       {done ? (
@@ -348,7 +388,7 @@ function TaskRow({
           ○
         </button>
       )}
-      <button type="button" className="title" onClick={() => onOpen(t.id)}>
+      <button id={`task-${t.id}`} type="button" className="title" onClick={() => onOpen(t.id)}>
         <span className={done ? 'struck' : undefined}>{t.title}</span>
         <span className="muted small">{meta}</span>
       </button>

@@ -11,8 +11,8 @@ const STATE_TEXT: Record<AppState['sync']['state'], string> = {
 
 export function SyncPanel({ s }: { s: AppState }) {
   return (
-    <section aria-labelledby="sync-h" className="fields">
-      <h2 id="sync-h">Sync & export</h2>
+    <section aria-labelledby="sync-h" className="fields sync-panel">
+      <div className="page-heading"><p className="eyebrow">Across your devices</p><h1 id="sync-h">Sync & export</h1><p className="muted">Check your connection or keep a copy of your tasks.</p></div>
       <dl className="facts">
         <dt>Status</dt>
         <dd>{STATE_TEXT[s.sync.state]}</dd>
