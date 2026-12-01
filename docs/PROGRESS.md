@@ -2,6 +2,19 @@
 
 Newest first. Each entry can be pasted into ChatGPT as is.
 
+## 2026-11-30: UX states checked
+**What changed**
+- Every M1 state checked in the browser pane against local dev (desktop simulation, not a phone pass): Offline, Signed out, No access, Sync problem with Retry, conflict banner and resolution, error screen, 375 px layout. All work; a task captured offline synced once after failures.
+- Keyboard: Tab order, skip link and focus rings work; Enter opens a task and moves focus to its heading.
+
+**Found, handed to the UI fixes work**
+- After Back from task detail, focus is lost instead of returning to the task row.
+- Conflict banner reads "field title" (internal field name).
+- On phone the Retry button inside the banner sentence stretches the line spacing.
+
+**Not done**
+- Screen reader not tested.
+
 ## 2026-11-30: staging sign-in loop fixed
 **What changed**
 - Access steps B to D done by CJ (Access tab, All traffic, Cloudflare account policy; three secrets).

@@ -40,6 +40,7 @@ Maps the Appendix §12 acceptance matrix to test layers. Unit = `src/domain` and
 | Playwright e2e | Deferred (D-011) | Not run |
 | Capture under 5 s on phone | Pixel 10a | Not run |
 | Accessibility, desktop layout | Browser pane at 375 px light and dark, and 1280 px | Desktop simulation only, not a phone pass |
+| UX states after design round (2026-11-30) | Browser pane, local dev, failures simulated in the page | Pass: Offline (capture shows "1 to sync"), Signed out (401), No access (403), Sync problem (500) with Retry now, queued task synced once, conflict banner and "Use this device's" (server took it, no open conflicts), error screen with Reload, no sideways scroll at 375 px. Keyboard: logical Tab order, skip link, visible focus ring, Enter opens a task and focus moves to its heading. Fail: after Back, focus is lost to the page instead of returning to the task. Wording: conflict banner says "field title". Screen reader not tested |
 
 ## Also required (Appendix §12, §4)
 - Accessibility: screen-reader labels, keyboard navigation, 48dp touch targets, contrast, no colour-only status. Each slice.
