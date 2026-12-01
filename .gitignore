@@ -7,3 +7,5 @@ dev-dist
 handoff
 .dev.vars
 .wrangler
+test-results
+playwright-report
