@@ -8,10 +8,11 @@ export default defineConfig({
   // Local dev: the UI runs on Vite, the API on `npm run dev:api` (wrangler, port 8787).
   // The proxy adds the dev identity header that `wrangler dev` accepts when DEV_AUTH=true
   // (localhost only, see worker/auth.ts). Production never goes through this proxy.
+  // POS_API_PORT points the proxy at another wrangler port (the e2e tests use their own, see playwright.config.ts).
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8787',
+        target: `http://127.0.0.1:${process.env.POS_API_PORT ?? '8787'}`,
         headers: { 'X-Test-Email': process.env.POS_DEV_EMAIL ?? 'dev@example.test' },
       },
     },

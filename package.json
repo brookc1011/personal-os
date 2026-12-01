@@ -12,7 +12,8 @@
     "icons": "node scripts/make-icons.mjs",
     "guard": "node scripts/protected.mjs check",
     "guard:update": "node scripts/protected.mjs update",
-    "worker:types": "wrangler types worker/worker-configuration.d.ts"
+    "worker:types": "wrangler types worker/worker-configuration.d.ts",
+    "test:e2e": "tsc -p e2e && playwright test"
   },
   "dependencies": {
     "idb": "8.0.0",
@@ -20,6 +21,7 @@
     "react-dom": "18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "22.10.2",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",

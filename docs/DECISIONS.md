@@ -74,9 +74,9 @@ One entry per decision. Status: Proposed, Approved or Superseded. Proposed decis
 - Alternatives: create them now as planned.
 - Impact: 1A to 1C each include a migration. Every migration stays reversible and is tested on local data first.
 
-## D-011 Playwright e2e deferred
-- Date: 2026-11-30. Status: Proposed.
-- Decision: M1 ships without Playwright. Capture, complete and undo, detail edit and the conflict picker were checked by hand in the browser pane; sync scenarios are covered by `tests/client.test.ts` against the real server store code.
-- Rationale: the UI will be replaced by the ChatGPT design; e2e selectors written now would be rewritten.
-- Alternatives: write Playwright now against the functional UI.
-- Impact: e2e lands with the designed UI, before 1A closes.
+## D-011 Playwright e2e against local dev
+- Date: 2026-11-30 (deferred), updated 2026-11-30 (landed). Status: Proposed.
+- Decision: M1 shipped first without Playwright, while the UI was still the functional one. With ChatGPT design round 1 in `src/ui`, e2e now runs: `npm run test:e2e` type-checks `e2e/` and runs `playwright test`, which starts `wrangler dev` (port 8797, throwaway Durable Object store in `.wrangler/e2e-state`, `DEV_AUTH` and the allow-list passed on the command line, no `.dev.vars`) and Vite (port 5190, proxy target set by `POS_API_PORT`). Specs use the installed Chrome (`channel: 'chrome'`), so no Playwright browser download. Each spec gets a fresh browser context and its own workspace (its own dev email, so its own Durable Object); the browser's `/api` calls are routed straight to the e2e API with that email. Covered: capture to Inbox and Synced; complete and Undo; offline capture syncs exactly once; two-device title conflict resolved with "Use this device's".
+- Rationale: selectors are roles and labels, and avoid wording the UI session is still changing (conflict field wording, energy option case, toast layout). Separate ports and a wiped store keep runs independent of day-to-day dev servers.
+- Alternatives: `npx playwright install` (downloads Playwright's own browsers; not needed while Chrome is installed); one shared dev identity (specs would see each other's tasks).
+- Impact: `npm test` (Vitest) is unchanged and does not run e2e. Desktop Chrome only; phone checks stay manual. If a label the specs use changes in `src/ui`, the spec needs the same change.

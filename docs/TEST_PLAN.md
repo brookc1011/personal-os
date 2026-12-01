@@ -37,7 +37,7 @@ Maps the Appendix §12 acceptance matrix to test layers. Unit = `src/domain` and
 | 403 without identity or wrong user | `tests/auth.test.ts`; `wrangler dev` smoke (401 no identity, 403 not allow-listed) | Pass locally. Staging 2026-11-30 (Windows, curl, no cookie): `/`, `/api/me`, manifest and `sw.js` all 302 to Access sign-in, no JSON (S1, S2 at HTTP level). S3 Pass (Windows, Chrome, CJ): signed in through Access, app shows Synced and `/api/me` returns CJ's address. S4 replaced by unit tests (see STAGING.md). S5 not run |
 | Export | `tests/client.test.ts` (device export with unsynced edits); smoke `/api/export` | Pass |
 | Worker integration | `tests/store.test.ts` via `node:sqlite` (D-009) plus `wrangler dev` smoke | Pass |
-| Playwright e2e | Deferred (D-011) | Not run |
+| Playwright e2e | `npm run test:e2e` (D-011): `e2e/capture.spec.ts` (capture, Inbox, Synced, one server copy); `e2e/complete.spec.ts` (complete, Undo restores, server open); `e2e/offline.spec.ts` (offline capture shows "1 to sync", reconnect, exactly one server copy); `e2e/conflict.spec.ts` (offline title edit vs another device via `/api/sync`, banner shows both values, "Use this device's" wins on the server, no open conflict). Installed Chrome, local `wrangler dev` (8797) and Vite (5190) | Pass 2026-11-30, Windows, desktop Chrome, 4 of 4 (and 20 of 20 with `--repeat-each 5`). Not a phone pass |
 | Capture under 5 s on phone | Pixel 10a | Not run |
 | Accessibility, desktop layout | Browser pane at 375 px light and dark, and 1280 px | Desktop simulation only, not a phone pass |
 
