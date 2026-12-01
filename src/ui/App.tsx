@@ -22,7 +22,7 @@ import { Organize } from './Organize';
 import { SyncPanel } from './SyncPanel';
 import { TaskDetail } from './TaskDetail';
 import { Icon } from './Icon';
-import { statusLabel } from './Status';
+import { energyLabel, fieldLabel, statusLabel } from './Status';
 
 type Tab = TaskView | 'organize' | 'sync';
 
@@ -45,32 +45,137 @@ export interface Toast {
   undo?: () => Promise<unknown>;
 }
 
+type Section = 'tasks' | 'organize' | 'sync';
+const sectionOf = (tab: Tab): Section => (tab === 'organize' || tab === 'sync' ? tab : 'tasks');
+
+// Where the person is in the app. Stored in history.state so Android Back and
+// browser Back move within the app (no router package).
+interface Place {
+  tab: Tab;
+  openId: string | null;
+}
+interface HistoryEntry {
+  pos: Place;
+  // True when this entry was pushed by opening a task from the list, so closing
+  // the detail can go back one entry instead of adding another.
+  fromList?: boolean;
+}
+const HOME: Place = { tab: 'inbox', openId: null };
+const TAB_IDS: Tab[] = ['inbox', 'open', 'completed', 'organize', 'sync'];
+
+function readEntry(state: unknown): HistoryEntry | null {
+  const pos = (state as { pos?: Partial<Place> } | null)?.pos;
+  if (!pos || !TAB_IDS.includes(pos.tab as Tab)) return null;
+  return {
+    pos: { tab: pos.tab as Tab, openId: typeof pos.openId === 'string' ? pos.openId : null },
+    fromList: (state as HistoryEntry).fromList === true,
+  };
+}
+
 export function App() {
   const s = useAppState();
-  const [tab, setTab] = useState<Tab>('inbox');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [place, setPlace] = useState<Place>(() => readEntry(window.history.state)?.pos ?? HOME);
+  const { tab, openId } = place;
   const [toast, setToast] = useState<Toast | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dirty = useRef(false);
+  const renameDirty = useRef(false);
   const listHeading = useRef<HTMLHeadingElement>(null);
-  const leaveDetail = () => !dirty.current || window.confirm('Discard unsaved task edits?');
-  const navigate = (next: Tab) => {
-    if (!leaveDetail()) return;
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  const entryRef = useRef<HistoryEntry>({ pos: place });
+  const skipConfirm = useRef(false);
+  const focusRow = useRef<string | null>(null);
+
+  const leave = () => {
+    if (dirty.current && !window.confirm('Discard unsaved task edits?')) return false;
+    if (renameDirty.current && !window.confirm('Discard unsaved rename?')) return false;
     dirty.current = false;
-    setOpenId(null);
-    setTab(next);
+    renameDirty.current = false;
+    return true;
+  };
+  const go = (next: Place, mode: 'push' | 'replace', fromList = false) => {
+    const entry: HistoryEntry = { pos: next, fromList };
+    if (mode === 'push') window.history.pushState(entry, '');
+    else window.history.replaceState(entry, '');
+    entryRef.current = entry;
+    setPlace(next);
+  };
+  // Leave the detail without asking (already confirmed, or the task is gone).
+  const dropDetail = (returnFocus: boolean) => {
+    const id = placeRef.current.openId;
+    if (!id) return;
+    if (returnFocus) focusRow.current = id;
+    if (entryRef.current.fromList && entryRef.current.pos.openId === id) {
+      skipConfirm.current = true;
+      window.history.back();
+    } else {
+      go({ ...placeRef.current, openId: null }, 'replace');
+    }
+  };
+
+  // Record the starting place so the first Back after a navigation lands here.
+  useEffect(() => {
+    const existing = readEntry(window.history.state);
+    const entry = existing ?? { pos: placeRef.current };
+    window.history.replaceState(entry, '');
+    entryRef.current = entry;
+  }, []);
+
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const entry = readEntry(e.state) ?? { pos: HOME };
+      const current = placeRef.current;
+      if (!skipConfirm.current && !leave()) {
+        // Stay put: put back the entry Back just left.
+        window.history.pushState(entryRef.current, '');
+        return;
+      }
+      skipConfirm.current = false;
+      entryRef.current = entry;
+      const next = entry.pos;
+      if (current.openId && current.openId !== next.openId) focusRow.current = current.openId;
+      if (sectionOf(current.tab) !== sectionOf(next.tab)) window.scrollTo(0, 0);
+      setPlace(next);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // After the detail closes, put focus back on the row that opened it.
+  useEffect(() => {
+    const id = focusRow.current;
+    if (!id || place.openId === id) return;
+    focusRow.current = null;
+    const button = document.getElementById(`task-${id}`);
+    (button ?? listHeading.current)?.focus();
+  }, [place]);
+
+  const navigate = (next: Tab) => {
+    if (next === tab && !openId) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!leave()) return;
+    // Switching section (Tasks / Organize / More) adds a history entry; switching
+    // between Inbox, All open and Completed replaces the current one.
+    const mode = sectionOf(next) !== sectionOf(tab) ? 'push' : 'replace';
+    go({ tab: next, openId: null }, mode);
     window.scrollTo(0, 0);
   };
-  const closeDetail = () => {
-    if (!leaveDetail()) return;
-    dirty.current = false;
-    const id = openId;
-    setOpenId(null);
-    requestAnimationFrame(() => {
-      const button = document.getElementById(`task-${id}`);
-      (button ?? listHeading.current)?.focus();
-    });
+  const openTask = (id: string) => {
+    if (id === openId || !leave()) return;
+    // From the list: push, so Back returns to the list. From another open task
+    // (side by side on wide screens): replace, so Back still returns to the list.
+    if (openId) go({ tab, openId: id }, 'replace', entryRef.current.fromList);
+    else go({ tab, openId: id }, 'push', true);
   };
+  const closeDetail = () => {
+    if (!leave()) return;
+    dropDetail(true);
+  };
+  const onRenameDirty = useCallback((value: boolean) => { renameDirty.current = value; }, []);
+  const onTaskDirty = useCallback((value: boolean) => { dirty.current = value; }, []);
 
   const run = useCallback(async (fn: () => Promise<unknown>, done?: Toast) => {
     try {
@@ -105,7 +210,7 @@ export function App() {
   const open = openId ? s.data.tasks.find((t) => t.id === openId && !t.deletedAt) : undefined;
 
   return (
-    <div className={`app ${open ? 'has-detail' : ''}`}>
+    <div className={`app${open ? ' has-detail' : ''}${toast ? ' has-toast' : ''}`}>
       <a className="skip-link" href="#content">Skip to content</a>
       <header className="bar">
         <span className="brand">Personal OS<span className="brand-dot" aria-hidden="true">.</span></span>
@@ -115,12 +220,12 @@ export function App() {
       <div className="notices">
       <Banners s={s} run={run} />
       {error && (
-        <p className="banner error" role="alert">
-          {error}{' '}
+        <div className="banner error banner-action" role="alert">
+          <p>{error}</p>
           <button type="button" onClick={() => setError(null)}>
             Dismiss
           </button>
-        </p>
+        </div>
       )}
       </div>
 
@@ -133,7 +238,7 @@ export function App() {
       <main id="content" className={open ? 'workspace split' : 'workspace'} tabIndex={-1}>
         <div className="overview">
         {tab === 'organize' ? (
-          <Organize data={s.data} run={run} />
+          <Organize data={s.data} run={run} onDirtyChange={onRenameDirty} />
         ) : tab === 'sync' ? (
           <SyncPanel s={s} />
         ) : (
@@ -146,11 +251,7 @@ export function App() {
                 </button>
               ))}
             </nav>
-            <TaskList view={tab} s={s} run={run} onOpen={(id) => {
-              if (id === openId || !leaveDetail()) return;
-              dirty.current = false;
-              setOpenId(id);
-            }} />
+            <TaskList view={tab} s={s} run={run} onOpen={openTask} />
           </>
         )}
         </div>
@@ -161,10 +262,10 @@ export function App() {
             data={s.data}
             run={run}
             onClose={closeDetail}
-            onDirtyChange={(value) => { dirty.current = value; }}
+            onDirtyChange={onTaskDirty}
             onDeleted={(title) => {
               dirty.current = false;
-              setOpenId(null);
+              dropDetail(false);
               setToast({ message: `Deleted "${title}"`, undo: () => restoreTask(open.id) });
             }}
           />
@@ -211,12 +312,12 @@ function Banners({ s, run }: { s: AppState; run: (fn: () => Promise<unknown>, do
   return (
     <>
       {state === 'signed-out' && (
-        <p className="banner warn" role="alert">
-          {error}{' '}
+        <div className="banner warn banner-action" role="alert">
+          <p>{error}</p>
           <button type="button" className="primary" onClick={signIn}>
             Sign in
           </button>
-        </p>
+        </div>
       )}
       {state === 'forbidden' && (
         <p className="banner error" role="alert">
@@ -229,24 +330,24 @@ function Banners({ s, run }: { s: AppState; run: (fn: () => Promise<unknown>, do
         </p>
       )}
       {state === 'error' && (
-        <p className="banner error" role="alert">
-          {error}{' '}
+        <div className="banner error banner-action" role="alert">
+          <p>{error}</p>
           <button type="button" onClick={syncNow}>
             Retry now
           </button>
-        </p>
+        </div>
       )}
       {s.data.conflicts.map((c) => {
-        const task = s.data.tasks.find((t) => t.id === c.recordId);
+        const shown = (v: unknown) => showValue(c.field, v, s);
         return (
           <div key={c.id} className="banner warn" role="group" aria-label="Edit conflict">
             <p>
-              <strong>Edited on two devices:</strong> {task ? `"${task.title}"` : 'a record'}, field <em>{c.field}</em>.
+              <strong>Edited on two devices:</strong> {recordName(c.entity, c.recordId, s) ?? 'a record'}, {fieldLabel(c.field)}.
             </p>
             <p>
-              Saved: <q>{show(c.serverValue)}</q>
+              Saved: <q>{shown(c.serverValue)}</q>
               <br />
-              This device: <q>{show(c.clientValue)}</q>
+              This device: <q>{shown(c.clientValue)}</q>
             </p>
             <div className="row">
               <button type="button" onClick={() => run(() => resolveConflict(c.id, 'saved'))}>
@@ -271,6 +372,33 @@ function Banners({ s, run }: { s: AppState; run: (fn: () => Promise<unknown>, do
       ))}
     </>
   );
+}
+
+function recordName(entity: string, id: string, s: AppState): string | null {
+  if (entity === 'task') {
+    const t = s.data.tasks.find((x) => x.id === id);
+    return t ? `"${t.title}"` : null;
+  }
+  if (entity === 'area') {
+    const a = s.data.areas.find((x) => x.id === id);
+    return a ? `area "${a.name}"` : null;
+  }
+  if (entity === 'project') {
+    const p = s.data.projects.find((x) => x.id === id);
+    return p ? `project "${p.title}"` : null;
+  }
+  return null;
+}
+
+// Conflict values in the words the person sees elsewhere in the app.
+function showValue(field: string, v: unknown, s: AppState): string {
+  if (typeof v === 'string' && v !== '') {
+    if (field === 'status') return statusLabel(v);
+    if (field === 'energy') return energyLabel(v);
+    if (field === 'areaId') return s.data.areas.find((a) => a.id === v)?.name ?? show(v);
+    if (field === 'projectId') return s.data.projects.find((p) => p.id === v)?.title ?? show(v);
+  }
+  return show(v);
 }
 
 function show(v: unknown): string {

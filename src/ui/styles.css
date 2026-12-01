@@ -90,6 +90,10 @@ p+p { margin-top:8px; }
 .sync-panel .button { text-align:center; }
 .banner { padding:14px; background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; margin-top:12px; font-size:.88rem; overflow-wrap:anywhere; }
 .banner button { margin-top:8px; }
+/* Message and its action side by side when they fit, action on its own line when not. */
+.banner-action { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.banner-action p { flex:1 1 220px; min-width:0; }
+.banner-action button { margin-top:0; flex-shrink:0; }
 .banner.warn { background:var(--warn-bg); border-color:var(--warn-line); }
 .banner.error { background:var(--error-bg); border-color:var(--error-line); }
 .toast { position:fixed; z-index:30; left:16px; right:16px; bottom:calc(195px + env(safe-area-inset-bottom)); padding:10px 12px; display:flex; align-items:center; gap:8px; background:var(--text); color:var(--bg); border-radius:12px; box-shadow:0 8px 24px #0002; font-size:.88rem; }
@@ -100,6 +104,8 @@ p+p { margin-top:8px; }
 .skip-link { position:fixed; top:-100px; left:16px; z-index:100; background:var(--surface); color:var(--text); padding:12px; }
 .skip-link:focus { top:8px; }
 .has-detail .overview { display:none; }
+/* Room for the Undo toast so it never covers the last row. */
+.app.has-toast { padding-bottom:calc(305px + env(safe-area-inset-bottom)); }
 @media(min-width:760px) {
   .app { padding-left:200px; padding-right:32px; padding-bottom:190px; }
   .bar { padding-top:24px; }
@@ -109,6 +115,7 @@ p+p { margin-top:8px; }
   .capture-hint { display:block; }
   .workspace { padding-top:36px; }
   .toast { left:auto; right:max(32px,calc((100vw - 1440px)/2 + 32px)); bottom:168px; width:min(540px,calc(100vw - 240px)); }
+  .app.has-toast { padding-bottom:260px; }
 }
 @media(min-width:1100px) {
   .has-detail .overview { display:block; }
