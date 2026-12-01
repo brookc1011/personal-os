@@ -1,10 +1,20 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createArea, createProject, deleteArea, deleteProject, updateArea, updateProject, type Snapshot } from '../api';
 import type { Toast } from './App';
 
 type Run = (fn: () => Promise<unknown>, done?: Toast) => Promise<void>;
 
-export function Organize({ data, run }: { data: Snapshot; run: Run }) {
+export function Organize({ data, run, onDirtyChange }: { data: Snapshot; run: Run; onDirtyChange: (dirty: boolean) => void }) {
+  // Rename drafts in progress, by record id. App asks before leaving while any exist.
+  const drafts = useRef(new Set<string>());
+  const markDraft = useCallback(
+    (id: string, dirty: boolean) => {
+      if (dirty) drafts.current.add(id);
+      else drafts.current.delete(id);
+      onDirtyChange(drafts.current.size > 0);
+    },
+    [onDirtyChange],
+  );
   const [areaName, setAreaName] = useState('');
   const [projectTitle, setProjectTitle] = useState('');
   const [projectArea, setProjectArea] = useState('');
@@ -41,6 +51,8 @@ export function Organize({ data, run }: { data: Snapshot; run: Run }) {
             {data.areas.map((a) => (
               <EditableRow
                 key={a.id}
+                id={a.id}
+                onDraft={markDraft}
                 label="Area name"
                 value={a.name}
                 note={`${openCount((t) => t.areaId === a.id)} open`}
@@ -70,6 +82,8 @@ export function Organize({ data, run }: { data: Snapshot; run: Run }) {
             {data.projects.map((p) => (
               <EditableRow
                 key={p.id}
+                id={p.id}
+                onDraft={markDraft}
                 label="Project title"
                 value={p.title}
                 note={[data.areas.find((a) => a.id === p.areaId)?.name, `${openCount((t) => t.projectId === p.id)} open`].filter(Boolean).join(' · ')}
@@ -107,12 +121,16 @@ export function Organize({ data, run }: { data: Snapshot; run: Run }) {
 }
 
 function EditableRow({
+  id,
+  onDraft,
   label,
   value,
   note,
   onSave,
   onDelete,
 }: {
+  id: string;
+  onDraft: (id: string, dirty: boolean) => void;
   label: string;
   value: string;
   note: string;
@@ -121,6 +139,17 @@ function EditableRow({
 }) {
   const [editing, setEditing] = useState(false);
   const [v, setV] = useState(value);
+  const dirty = editing && v.trim() !== value;
+  useEffect(() => {
+    onDraft(id, dirty);
+    return () => onDraft(id, false);
+  }, [id, dirty, onDraft]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   if (editing) {
     return (
       <li>

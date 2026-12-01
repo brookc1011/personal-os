@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { completeTask, undoComplete, deleteTask, ENERGY, reopenTask, TASK_STATUSES, updateTask, type Snapshot, type Task } from '../api';
 import type { Toast } from './App';
-import { statusLabel } from './Status';
+import { energyLabel, statusLabel } from './Status';
 
 type Run = (fn: () => Promise<unknown>, done?: Toast) => Promise<void>;
 
@@ -182,7 +182,7 @@ export function TaskDetail({
             <option value="">Not set</option>
             {ENERGY.map((x) => (
               <option key={x} value={x}>
-                {x}
+                {energyLabel(x)}
               </option>
             ))}
           </select>
