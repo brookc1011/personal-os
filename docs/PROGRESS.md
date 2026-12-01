@@ -2,6 +2,17 @@
 
 Newest first. Each entry can be pasted into ChatGPT as is.
 
+## 2026-11-30: e2e tests and UI fixes merged
+**What changed**
+- Playwright e2e (D-011) merged: `npm run test:e2e` runs four specs (capture, complete and Undo, offline capture syncs once, two-device conflict) in installed Chrome against local `wrangler dev` (8797) and Vite (5190).
+- UI fixes merged: Back steps through in-app history and returns focus to the task row; unsaved area/project rename asks before discarding; toast no longer covers the last row; energy labels Low/Medium/High; conflict banner uses readable field names and values; banner buttons wrap onto their own line at phone width.
+- On the merged code: guard, 59 unit tests, build and 4 of 4 e2e pass (Windows, desktop Chrome; not a phone pass).
+
+**Not done**
+- Capture box with the phone keyboard open: likely a viewport change in `index.html`, needs the Pixel 10a to confirm.
+- An Add button spin was reported but not reproduced locally; cause unknown, needs where and when it happened.
+- Screen reader not tested. S5 to S9 still with CJ. Not pushed.
+
 ## 2026-11-30: UX states checked
 **What changed**
 - Every M1 state checked in the browser pane against local dev (desktop simulation, not a phone pass): Offline, Signed out, No access, Sync problem with Retry, conflict banner and resolution, error screen, 375 px layout. All work; a task captured offline synced once after failures.
